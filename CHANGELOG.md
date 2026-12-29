@@ -2,6 +2,12 @@
 
 All notable changes to tsds-validate are documented here.
 
+## [1.8.0] - 2026-12-29
+
+### Added
+
+- `tsds validate` type-checks `src` and `test` with the TypeScript compiler (`tsc --noEmit -p tsconfig.json`) after the build, and fails with the compiler's errors. A package without a `tsconfig.json` skips the check. Release `tsds-config` with `moduleResolution: bundler` first so a package's tests can import the package by name.
+
 ## [1.7.13] - 2026-12-29
 
 ### Fixed

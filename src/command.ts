@@ -1,4 +1,5 @@
 import spawn, { type SpawnError } from 'cross-spawn-cb';
+import fs from 'fs';
 import { bind } from 'node-version-call';
 import path from 'path';
 import Queue from 'queue-cb';
@@ -15,15 +16,32 @@ const major = +process.versions.node.split('.')[0];
 const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
 const dist = path.join(__dirname, '..');
 
+// Checks src and test as the repo's tsconfig.json includes them; typescript is the copy tsds-build installs.
+function typeCheck(cwd: string, options: CommandOptions, callback: CommandCallback) {
+  if (!fs.existsSync(path.join(cwd, 'tsconfig.json'))) return callback();
+  try {
+    const tsc = resolveBin('typescript', 'tsc');
+    spawn(tsc, ['--noEmit', '-p', 'tsconfig.json', '--pretty', 'false'], { ...options, cwd, stdio: 'pipe', encoding: 'utf8' }, (err?: Error | null) => {
+      if (!err) return callback();
+      const spawnErr = err as SpawnError;
+      callback(new Error(`Type check failed:\n${((spawnErr.stdout as string | undefined) || '').trim() || err.message}`));
+    });
+  } catch (err) {
+    callback(err instanceof Error ? err : new Error(String(err)));
+  }
+}
+
 function run(args: string[], options: CommandOptions, callback: CommandCallback) {
   try {
     const depcheck = resolveBin('depcheck');
     const sortPackageJSON = resolveBin('sort-package-json');
+    const cwd = (options.cwd as string) || process.cwd();
     const spawnOptions = { ...options, encoding: 'utf8' as BufferEncoding };
 
     const queue = new Queue(1);
     queue.defer(format.bind(null, args, options));
     queue.defer(build.bind(null, args, options));
+    queue.defer(typeCheck.bind(null, cwd, options));
     queue.defer(spawn.bind(null, sortPackageJSON, [], spawnOptions));
     queue.defer(spawn.bind(null, depcheck, [], spawnOptions));
     queue.defer(docs.bind(null, args, options));

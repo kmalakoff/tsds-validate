@@ -46,13 +46,25 @@ function addTests(repo: string) {
 
     describe('happy path', () => {
       it('validate', (done) => {
-        // validate runs: format, build, sort-package-json, depcheck, docs
+        // validate runs: format, build, type check, sort-package-json, depcheck, docs
         validate([], { cwd: dest }, (err?: Error | null): void => {
           if (err) return done(err);
 
           // Verify dist and docs folders were created
           assert.ok(fs.existsSync(path.join(dest, 'dist')), 'dist folder should exist');
           assert.ok(fs.existsSync(path.join(dest, 'docs')), 'docs folder should exist');
+          done();
+        });
+      });
+
+      it('fails with the compiler errors when a test does not type-check', (done) => {
+        const file = path.join(dest, 'test', 'type-error.test.ts');
+        fs.writeFileSync(file, "const value: number = 'not a number';\nexport default value;\n");
+        validate([], { cwd: dest }, (err?: Error | null): void => {
+          fs.unlinkSync(file);
+          assert.ok(err, 'validate should fail');
+          assert.ok(err.message.indexOf('type-error.test.ts') >= 0, err.message);
+          assert.ok(err.message.indexOf('TS2322') >= 0, err.message);
           done();
         });
       });

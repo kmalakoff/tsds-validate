@@ -2,6 +2,12 @@
 
 All notable changes to tsds-validate are documented here.
 
+## [1.8.1] - 2026-12-30
+
+### Fixed
+
+- The type check skips a package with no tsds config, as build and docs already do, so a config-only package such as `tsds-config` passes `tsds validate` again.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added

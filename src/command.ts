@@ -6,7 +6,7 @@ import Queue from 'queue-cb';
 import resolveBin from 'resolve-bin-sync';
 import format from 'tsds-biome';
 import build from 'tsds-build';
-import type { CommandCallback, CommandOptions } from 'tsds-lib';
+import { type CommandCallback, type CommandOptions, loadConfig } from 'tsds-lib';
 import docs from 'tsds-typedoc';
 import url from 'url';
 
@@ -18,6 +18,11 @@ const dist = path.join(__dirname, '..');
 
 // Checks src and test as the repo's tsconfig.json includes them; typescript is the copy tsds-build installs.
 function typeCheck(cwd: string, options: CommandOptions, callback: CommandCallback) {
+  const config = loadConfig(options);
+  if (!config) {
+    console.log('tsds: no config. Skipping');
+    return callback();
+  }
   if (!fs.existsSync(path.join(cwd, 'tsconfig.json'))) return callback();
   try {
     const tsc = resolveBin('typescript', 'tsc');

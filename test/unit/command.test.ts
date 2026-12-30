@@ -76,3 +76,18 @@ describe('lib', () => {
     addTests(GITS[i]);
   }
 });
+
+describe('config-only package', () => {
+  const modulePath = fs.realpathSync(path.join(__dirname, '..', '..'));
+  const dest = path.join(modulePath, '.cache', 'tsds-config');
+
+  before((cb) => installGitRepo('https://github.com/kmalakoff/tsds-config.git', dest, (err?: Error | null) => cb(err)));
+
+  it('validates a package with no tsds config and no TypeScript sources', (done) => {
+    validate([], { cwd: dest }, (err?: Error | null): void => {
+      if (err) return done(err);
+      assert.ok(!fs.existsSync(path.join(dest, 'dist')), 'nothing to build');
+      done();
+    });
+  });
+});
